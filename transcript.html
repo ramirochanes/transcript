@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transcriptor de Audio - AssemblyAI</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .url-section {
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            background: #f8f9ff;
+        }
+        
+        .config-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin: 15px 0;
+        }
+        
+        .config-row label {
+            min-width: 200px;
+            font-weight: 500;
+        }
+        
+        input[type="url"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+        
+        input[type="number"] {
+            width: 100px;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .preset-urls {
+            margin: 15px 0;
+        }
+        
+        .preset-btn {
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+            color: #333;
+        }
+        
+        .preset-btn:hover {
+            background: #e0e0e0;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        
+        .speaker-names-section {
+            background: #fff3e0;
+            border: 2px solid #ff9800;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .speaker-names-section h3 {
+            margin-top: 0;
+            color: #f57c00;
+        }
+        
+        .speaker-input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .speaker-input-row label {
+            min-width: 100px;
+            font-weight: 500;
+        }
+        
+        .speaker-input-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .apply-names-btn {
+            margin-top: 15px;
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        }
+        
+        .export-section {
+            background: #e8f5e9;
+            border: 2px solid #4caf50;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .export-section h3 {
+            margin-top: 0;
+            color: #2e7d32;
+        }
+        
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .export-btn {
+            flex: 1;
+            min-width: 120px;
+            background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+        
+        .transcription {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+        
+        .editable-transcription {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 300px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+        
+        .editable-transcription[contenteditable="true"]:focus {
+            outline: 2px solid #667eea;
+            background: #fafafa;
+        }
+        
+        .speaker-segment {
+            margin-bottom: 12px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 5px solid;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        /* Colores por hablante */
+        .speaker-A { border-left-color: #2196F3; background: #E3F2FD; }
+        .speaker-B { border-left-color: #4CAF50; background: #E8F5E9; }
+        .speaker-C { border-left-color: #FF9800; background: #FFF3E0; }
+        .speaker-D { border-left-color: #9C27B0; background: #F3E5F5; }
+        .speaker-E { border-left-color: #F44336; background: #FFEBEE; }
+        .speaker-F { border-left-color: #00BCD4; background: #E0F7FA; }
+        
+        .speaker-label {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 8px;
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 15px;
+            color: white;
+        }
+        
+        .speaker-label.new-speaker {
+            font-size: 18px;
+            padding: 8px 16px;
+        }
+        
+        .speaker-label.continuing {
+            font-size: 12px;
+            padding: 4px 10px;
+            opacity: 0.8;
+        }
+        
+        /* Badges de colores */
+        .speaker-A .speaker-label { background: #2196F3; }
+        .speaker-B .speaker-label { background: #4CAF50; }
+        .speaker-C .speaker-label { background: #FF9800; }
+        .speaker-D .speaker-label { background: #9C27B0; }
+        .speaker-E .speaker-label { background: #F44336; }
+        .speaker-F .speaker-label { background: #00BCD4; }
+        
+        .timestamp {
+            font-size: 11px;
+            color: #666;
+            margin-left: 8px;
+            background: rgba(0,0,0,0.05);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        .speaker-text {
+            margin-top: 8px;
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .info-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e8;
+            border-radius: 5px;
+        }
+
+        .edit-mode-notice {
+            background: #fff9c4;
+            border: 2px solid #fbc02d;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Transcriptor de Audio</h1>
+        
+        <div class="url-section">
+            <label for="audioUrl"><strong>URL del archivo de audio:</strong></label>
+            <input type="url" id="audioUrl" placeholder="https://ejemplo.com/prueba.mp3" />
+            
+            <div class="preset-urls">
+                <p><small>URLs de ejemplo (clic para usar):</small></p>
+                <button type="button" class="preset-btn" onclick="setUrl('./prueba.mp3')">./prueba.mp3 (mismo directorio)</button>
+                <button type="button" class="preset-btn" onclick="setUrl('/audio/prueba.mp3')">/audio/prueba.mp3 (carpeta audio)</button>
+                <button type="button" class="preset-btn" onclick="setUrl('https://mi-servidor.com/prueba.mp3')">URL externa</button>
+            </div>
+            
+            <div class="config-row">
+                <label for="sentenceCount"><strong>Segmentar cada:</strong></label>
+                <input type="number" id="sentenceCount" value="7" min="1" max="50" />
+                <span>oraciones</span>
+            </div>
+            
+            <button onclick="transcribeAudio()" id="transcribeBtn">Transcribir Audio</button>
+        </div>
+        
+        <div id="status" class="status" style="display:none;"></div>
+        
+        <div id="speakerNamesSection" class="speaker-names-section">
+            <h3>👥 Identificar Hablantes</h3>
+            <p>Ingresa los nombres reales de los hablantes identificados (opcional):</p>
+            <div id="speakerInputs"></div>
+            <button class="apply-names-btn" onclick="applyNames()">Aplicar Nombres y Actualizar</button>
+        </div>
+        
+        <div id="exportSection" class="export-section">
+            <h3>📥 Exportar Transcripción</h3>
+            <div class="edit-mode-notice">
+                ✏️ Puedes editar el texto directamente antes de exportar
+            </div>
+            <div class="export-buttons">
+                <button class="export-btn" onclick="exportToTXT()">📄 Descargar TXT</button>
+                <button class="export-btn" onclick="exportToWord()">📘 Descargar DOCX</button>
+                <button class="export-btn" onclick="exportToHTML()">🌐 Descargar HTML</button>
+            </div>
+        </div>
+        
+        <div id="transcription" class="transcription"></div>
+        
+        <div id="editableTranscription" class="editable-transcription" contenteditable="true" style="display:none;"></div>
+    </div>
+
+    <script>
+        const API_KEY = 'xxxxxx';
+        const API_BASE_URL = 'https://api.assemblyai.com/v2';
+        
+        let currentTranscript = null;
+        let speakerNames = {};
+        let segments = [];
+
+        function setUrl(url) {
+            document.getElementById('audioUrl').value = url;
+        }
+
+        async function transcribeAudio() {
+            const audioUrl = document.getElementById('audioUrl').value.trim();
+            const statusDiv = document.getElementById('status');
+            const transcriptionDiv = document.getElementById('transcription');
+            const editableDiv = document.getElementById('editableTranscription');
+            const speakerNamesSection = document.getElementById('speakerNamesSection');
+            const exportSection = document.getElementById('exportSection');
+            const button = document.getElementById('transcribeBtn');
+            
+            if (!audioUrl) {
+                alert('Por favor ingresa la URL del archivo de audio');
+                return;
+            }
+            
+            try {
+                button.disabled = true;
+                statusDiv.style.display = 'block';
+                transcriptionDiv.style.display = 'none';
+                editableDiv.style.display = 'none';
+                speakerNamesSection.style.display = 'none';
+                exportSection.style.display = 'none';
+                
+                statusDiv.innerHTML = '🔄 Iniciando transcripción...';
+                const transcriptId = await requestTranscription(audioUrl);
+                
+                statusDiv.innerHTML = '⏳ Procesando transcripción...';
+                const transcript = await pollForTranscription(transcriptId);
+                
+                currentTranscript = transcript;
+                speakerNames = {};
+                
+                createSpeakerInputs(transcript);
+                displayTranscription(transcript);
+                
+                statusDiv.innerHTML = '✅ Transcripción completada. Puedes personalizar los nombres de los hablantes arriba.';
+                
+            } catch (error) {
+                console.error('Error:', error);
+                statusDiv.innerHTML = `❌ Error: ${error.message}`;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function requestTranscription(audioUrl) {
+            const response = await fetch(`${API_BASE_URL}/transcript`, {
+                method: 'POST',
+                headers: {
+                    'authorization': API_KEY,
+                    'content-type': 'application/json'
+                },
+                body: JSON.stringify({
+                    audio_url: audioUrl,
+                    language_code: 'es',
+                    speaker_labels: true,
+                    auto_chapters: false,
+                    sentiment_analysis: false
+                })
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(`Error al solicitar transcripción: ${response.status} - ${errorData.error || 'Error desconocido'}`);
+            }
+            
+            const data = await response.json();
+            return data.id;
+        }
+
+        async function pollForTranscription(transcriptId) {
+            while (true) {
+                const response = await fetch(`${API_BASE_URL}/transcript/${transcriptId}`, {
+                    headers: {
+                        'authorization': API_KEY
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Error al obtener transcripción: ${response.status}`);
+                }
+                
+                const transcript = await response.json();
+                
+                if (transcript.status === 'completed') {
+                    return transcript;
+                } else if (transcript.status === 'error') {
+                    throw new Error(`Error en la transcripción: ${transcript.error}`);
+                }
+                
+                const statusDiv = document.getElementById('status');
+                statusDiv.innerHTML = `⏳ Procesando transcripción... (${transcript.status})`;
+                
+                await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+        }
+
+        function createSpeakerInputs(transcript) {
+            if (!transcript.utterances || transcript.utterances.length === 0) return;
+            
+            const speakers = [...new Set(transcript.utterances.map(u => u.speaker))].sort();
+            const speakerInputsDiv = document.getElementById('speakerInputs');
+            const speakerNamesSection = document.getElementById('speakerNamesSection');
+            
+            speakerInputsDiv.innerHTML = '';
+            
+            speakers.forEach(speaker => {
+                const row = document.createElement('div');
+                row.className = 'speaker-input-row';
+                row.innerHTML = `
+                    <label>Hablante ${speaker}:</label>
+                    <input type="text" id="speaker-${speaker}" placeholder="Ej: Juan Pérez" />
+                `;
+                speakerInputsDiv.appendChild(row);
+            });
+            
+            speakerNamesSection.style.display = 'block';
+        }
+
+        function applyNames() {
+            if (!currentTranscript) return;
+            
+            const speakers = [...new Set(currentTranscript.utterances.map(u => u.speaker))];
+            
+            // Reiniciar nombres
+            speakerNames = {};
+            
+            speakers.forEach(speaker => {
+                const input = document.getElementById(`speaker-${speaker}`);
+                if (input && input.value.trim()) {
+                    speakerNames[speaker] = input.value.trim();
+                }
+            });
+            
+            displayTranscription(currentTranscript);
+            
+            alert('✅ Nombres aplicados correctamente');
+        }
+
+        function getSpeakerName(speaker) {
+            return speakerNames[speaker] || `Hablante ${speaker}`;
+        }
+
+        function displayTranscription(transcript) {
+            const transcriptionDiv = document.getElementById('transcription');
+            const editableDiv = document.getElementById('editableTranscription');
+            const exportSection = document.getElementById('exportSection');
+            const sentenceCount = parseInt(document.getElementById('sentenceCount').value) || 7;
+            
+            transcriptionDiv.style.display = 'block';
+            editableDiv.style.display = 'block';
+            exportSection.style.display = 'block';
+            
+            let html = '<h3>📝 Transcripción Visual:</h3>';
+            let plainText = '';
+            
+            if (transcript.utterances && transcript.utterances.length > 0) {
+                html += '<div style="margin-bottom: 20px;"><strong>🎯 Con identificación de hablantes:</strong></div>';
+                
+                // Agrupar utterances según el número de oraciones
+                segments = groupUtterancesBySentences(transcript.utterances, sentenceCount);
+                
+                let previousSpeaker = null;
+                
+                segments.forEach((segment, index) => {
+                    const startTime = Math.floor(segment.start / 1000);
+                    const endTime = Math.floor(segment.end / 1000);
+                    const speakerClass = `speaker-${segment.speaker}`;
+                    const isNewSpeaker = previousSpeaker !== segment.speaker;
+                    const labelClass = isNewSpeaker ? 'new-speaker' : 'continuing';
+                    const speakerName = getSpeakerName(segment.speaker);
+                    
+                    html += `
+                        <div class="speaker-segment ${speakerClass}">
+                            <div>
+                                <span class="speaker-label ${labelClass}">🗣️ ${speakerName}</span>
+                                <span class="timestamp">${startTime}s - ${endTime}s</span>
+                            </div>
+                            <div class="speaker-text">${segment.text}</div>
+                        </div>
+                    `;
+                    
+                    // Texto plano para edición
+                    if (isNewSpeaker) {
+                        plainText += `\n${'='.repeat(60)}\n`;
+                        plainText += `${speakerName.toUpperCase()} (${startTime}s - ${endTime}s)\n`;
+                        plainText += `${'='.repeat(60)}\n\n`;
+                    }
+                    plainText += `${segment.text}\n\n`;
+                    
+                    previousSpeaker = segment.speaker;
+                });
+            } else {
+                html += `<div class="speaker-segment">${transcript.text}</div>`;
+                plainText = transcript.text;
+            }
+            
+            html += `
+                <div class="info-box">
+                    <strong>ℹ️ Información del archivo:</strong><br>
+                    • Duración: ${Math.floor(transcript.audio_duration / 1000)} segundos<br>
+                    • Confianza promedio: ${Math.round((transcript.confidence || 0) * 100)}%<br>
+                    • Palabras totales: ${transcript.words ? transcript.words.length : 'N/A'}<br>
+                    • Segmentación: cada ${sentenceCount} oración${sentenceCount !== 1 ? 'es' : ''}
+                </div>
+            `;
+            
+            transcriptionDiv.innerHTML = html;
+            editableDiv.textContent = plainText.trim();
+        }
+
+        function groupUtterancesBySentences(utterances, sentenceCount) {
+            const segments = [];
+            let currentSegment = null;
+            let currentSentenceCount = 0;
+            
+            utterances.forEach(utterance => {
+                const sentences = splitIntoSentences(utterance.text);
+                
+                sentences.forEach(sentence => {
+                    if (!currentSegment || currentSegment.speaker !== utterance.speaker || currentSentenceCount >= sentenceCount) {
+                        if (currentSegment) {
+                            segments.push(currentSegment);
+                        }
+                        currentSegment = {
+                            speaker: utterance.speaker,
+                            text: sentence,
+                            start: utterance.start,
+                            end: utterance.end
+                        };
+                        currentSentenceCount = 1;
+                    } else {
+                        currentSegment.text += ' ' + sentence;
+                        currentSegment.end = utterance.end;
+                        currentSentenceCount++;
+                    }
+                });
+            });
+            
+            if (currentSegment) {
+                segments.push(currentSegment);
+            }
+            
+            return segments;
+        }
+
+        function splitIntoSentences(text) {
+            // Dividir por puntos, signos de exclamación e interrogación
+            const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+            return sentences.map(s => s.trim()).filter(s => s.length > 0);
+        }
+
+        // FUNCIONES DE EXPORTACIÓN
+
+        function exportToTXT() {
+            const editableDiv = document.getElementById('editableTranscription');
+            const content = editableDiv.textContent;
+            
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            saveAs(blob, 'transcripcion.txt');
+        }
+
+        function exportToHTML() {
+            const editableDiv = document.getElementById('editableTranscription');
+            const content = editableDiv.textContent;
+            
+            const htmlContent = `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transcripción</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            line-height: 1.8;
+        }
+        pre {
+            white-space: pre-wrap;
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Transcripción de Audio</h1>
+    <pre>${content}</pre>
+</body>
+</html>`;
+            
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            saveAs(blob, 'transcripcion.html');
+        }
+
+        function exportToWord() {
+            const editableDiv = document.getElementById('editableTranscription');
+            const content = editableDiv.textContent;
+            
+            // Generar HTML formateado para Word
+            const lines = content.split('\n');
+            let wordHTML = '';
+            
+            lines.forEach(line => {
+                if (line.trim()) {
+                    if (line.includes('=====')) {
+                        // Línea separadora
+                        wordHTML += `<p style="margin: 20px 0; border-bottom: 2px solid #ccc;"></p>`;
+                    } else if (line === line.toUpperCase() && line.length < 100 && line.includes('(')) {
+                        // Título de hablante
+                        wordHTML += `<h2 style="color: #2c3e50; margin: 20px 0 10px 0; font-size: 18px;">${line}</h2>`;
+                    } else {
+                        // Texto normal
+                        wordHTML += `<p style="margin: 10px 0; line-height: 1.8;">${line}</p>`;
+                    }
+                }
+            });
+            
+            // Crear documento Word HTML completo
+            const wordDocument = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                      xmlns:w='urn:schemas-microsoft-com:office:word' 
+                      xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>Transcripción</title>
+                    <style>
+                        body { font-family: Calibri, Arial, sans-serif; }
+                    </style>
+                </head>
+                <body>
+                    <h1 style="text-align: center; color: #2c3e50;">Transcripción de Audio</h1>
+                    ${wordHTML}
+                </body>
+                </html>
+            `;
+            
+            // Crear blob con tipo específico de Word
+            const blob = new Blob(['\ufeff', wordDocument], {
+                type: 'application/msword'
+            });
+            
+            saveAs(blob, 'transcripcion.doc');
+        }
+
+        window.onload = function() {
+            setUrl('./prueba.mp3');
+        };
+    </script>
+</body>
+</html>
